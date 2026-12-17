@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caixa & Produção — Guaraná, Caldo, Doces & Salgados</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b1120;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        .tab-desk-active {
+            color: #34d399;
+            border-bottom: 3px solid #34d399;
+            font-weight: 700;
+        }
+        .tab-mob-active {
+            color: #34d399;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24 md:pb-10">
+
+    <!-- Notificação Toast -->
+    <div id="toast" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 transform -translate-y-28 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 border border-slate-700 text-white px-4 py-3.5 rounded-2xl shadow-2xl flex items-center gap-3">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400 text-xl shrink-0"></i>
+            <span id="toast-text" class="text-sm font-medium leading-snug">Pronto!</span>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center text-xl mb-4">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirm-title" class="text-lg font-bold text-white mb-2">Confirmar ação</h3>
+            <p id="confirm-desc" class="text-sm text-slate-300 mb-6 leading-relaxed">Deseja continuar?</p>
+            <div class="flex gap-3">
+                <button type="button" onclick="closeConfirmModal()" class="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
+                    Cancelar
+                </button>
+                <button type="button" id="confirm-ok-btn" class="flex-1 py-3 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm transition">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Quantidade Personalizada de Bebidas Feitas -->
+    <div id="qty-modal" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 id="qty-modal-title" class="text-lg font-bold text-white mb-1">Adicionar Feitos</h3>
+            <p id="qty-modal-sub" class="text-xs text-slate-400 mb-4">Digite quantas unidades você fez.</p>
+            <input type="number" id="qty-modal-input" min="1" max="999" placeholder="Ex: 10"
+                class="w-full text-center text-3xl font-extrabold py-4 px-4 rounded-2xl bg-slate-950 border-2 border-slate-700 text-white focus:border-emerald-400 focus:outline-none mb-5">
+            <div class="flex gap-3">
+                <button type="button" onclick="closeQtyModal()" class="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
+                    Cancelar
+                </button>
+                <button type="button" onclick="confirmQtyModal()" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition">
+                    Adicionar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cabeçalho e Resumo do Caixa no Topo -->
+    <header class="bg-slate-900/95 backdrop-blur border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-amber-500 text-slate-950 flex items-center justify-center text-lg font-extrabold shrink-0">
+                    <i class="fa-solid fa-store"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-extrabold text-base sm:text-xl text-white tracking-tight truncate">Caixa & Produção</h1>
+                    <p id="header-clock" class="text-xs text-slate-400 font-medium truncate">Carregando data e hora...</p>
+                </div>
+            </div>
+
+            <!-- Filtro Rápido: Hoje / Todos os dias / Data específica -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1 rounded-2xl border border-slate-800">
+                <button type="button" id="mode-today" onclick="setPeriodMode('today')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition">
+                    Hoje
+                </button>
+                <button type="button" id="mode-all" onclick="setPeriodMode('all')" class="px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">
+                    Todos os dias
+                </button>
+                <input type="date" id="mode-date-input" onchange="setCustomDate(this.value)" aria-label="Escolher data específica"
+                    class="px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200 focus:border-emerald-400 focus:outline-none">
+            </div>
+        </div>
+
+        <!-- Faixa de Resumo do Caixa no Topo -->
+        <div class="bg-slate-950/90 border-t border-slate-800/80">
+            <div class="max-w-6xl mx-auto px-4 py-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 text-xs">
+                <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+                    <span class="text-slate-400 block font-medium">Total Vendido</span>
+                    <strong id="top-total-vendido" class="text-emerald-400 font-extrabold text-sm sm:text-base">R$ 0,00</strong>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+                    <span class="text-slate-400 block font-medium">Valor Feito em Bebidas</span>
+                    <strong id="top-valor-bebidas" class="text-amber-400 font-extrabold text-sm sm:text-base">R$ 0,00</strong>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+                    <span class="text-slate-400 block font-medium">Gasto Diário de Hoje</span>
+                    <strong id="top-gasto-hoje" class="text-rose-300 font-extrabold text-sm sm:text-base">R$ 0,00</strong>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2">
+                    <span class="text-slate-400 block font-medium">Total de Gastos</span>
+                    <strong id="top-total-gastos" class="text-rose-400 font-extrabold text-sm sm:text-base">R$ 0,00</strong>
+                </div>
+                <div class="col-span-2 sm:col-span-1 bg-emerald-950/60 border border-emerald-500/30 rounded-xl px-3 py-2">
+                    <span class="text-emerald-200 block font-medium">Saldo Líquido</span>
+                    <strong id="top-saldo-liquido" class="text-white font-extrabold text-sm sm:text-base">R$ 0,00</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Abas Desktop -->
+        <nav class="hidden md:block bg-slate-900 border-t border-slate-800/70">
+            <div class="max-w-6xl mx-auto px-4 flex gap-8">
+                <button type="button" onclick="switchTab('feitos')" id="desk-feitos" class="py-3.5 px-1 text-sm text-slate-400 hover:text-white flex items-center gap-2 tab-desk-active transition">
+                    <i class="fa-solid fa-mug-hot"></i> Feitos de Bebidas
+                </button>
+                <button type="button" onclick="switchTab('vendas')" id="desk-vendas" class="py-3.5 px-1 text-sm text-slate-400 hover:text-white flex items-center gap-2 transition">
+                    <i class="fa-solid fa-cash-register"></i> Vendas & Caixa
+                </button>
+                <button type="button" onclick="switchTab('gastos')" id="desk-gastos" class="py-3.5 px-1 text-sm text-slate-400 hover:text-white flex items-center gap-2 transition">
+                    <i class="fa-solid fa-receipt"></i> Gasto Diário
+                </button>
+                <button type="button" onclick="switchTab('resumo')" id="desk-resumo" class="py-3.5 px-1 text-sm text-slate-400 hover:text-white flex items-center gap-2 transition">
+                    <i class="fa-solid fa-file-lines"></i> WhatsApp & Backup
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="max-w-6xl mx-auto px-4 pt-5 space-y-6">
+
+        <!-- ========================================================= -->
+        <!-- 1. FEITOS DE BEBIDAS (1 TOQUE + QUANTIDADE + VENDER 1)    -->
+        <!-- ========================================================= -->
+        <section id="view-feitos" class="space-y-5">
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-blender text-emerald-400"></i> Feitos de Bebidas
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                        Anote quantos Guaranás (R$ 10 e R$ 8) e Caldos de Cana (R$ 7 e R$ 5) você fez, veja quanto vale em R$ e registre venda com 1 toque.
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800 shrink-0">
+                    <span class="text-[11px] font-bold text-slate-400 pl-2">Pgto Vender 1:</span>
+                    <button type="button" data-pay="Pix" onclick="setDrinkPayment('Pix')" class="drink-pay-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition">Pix</button>
+                    <button type="button" data-pay="Dinheiro" onclick="setDrinkPayment('Dinheiro')" class="drink-pay-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">Dinheiro</button>
+                    <button type="button" data-pay="Cartão" onclick="setDrinkPayment('Cartão')" class="drink-pay-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition">Cartão</button>
+                </div>
+            </div>
+
+            <div id="drinks-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Renderizado via JS -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 2. VENDAS & CAIXA                                         -->
+        <!-- ========================================================= -->
+        <section id="view-vendas" class="hidden space-y-6">
+            <form onsubmit="handleAddSale(event)" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+                <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-plus-circle text-emerald-400"></i> Venda Rápida (Salgados, Doces e Outros)
+                </h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">Tipo / Categoria</label>
+                        <select id="sale-cat" class="w-full py-3 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold focus:border-emerald-400 focus:outline-none">
+                            <option value="Salgados">Salgados</option>
+                            <option value="Doces">Doces</option>
+                            <option value="Guaraná">Guaraná do Amazonas</option>
+                            <option value="Caldo de Cana">Caldo de Cana</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">Descrição</label>
+                        <input type="text" id="sale-desc" required placeholder="Ex: Coxinha, Pudim, Empada, Combo..."
+                            class="w-full py-3 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:border-emerald-400 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">Valor Unit. (R$)</label>
+                        <input type="number" id="sale-price" step="0.01" min="0.01" required placeholder="0,00"
+                            class="w-full py-3 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold focus:border-emerald-400 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">Quantidade</label>
+                        <input type="number" id="sale-qty" min="1" value="1" required
+                            class="w-full py-3 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold focus:border-emerald-400 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-slate-400 mr-1">Pagamento:</span>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="sale-pay" value="Pix" checked class="peer sr-only">
+                            <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 border border-slate-700 text-slate-300 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-500 transition inline-block">Pix</span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="sale-pay" value="Dinheiro" class="peer sr-only">
+                            <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 border border-slate-700 text-slate-300 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-500 transition inline-block">Dinheiro</span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="sale-pay" value="Cartão" class="peer sr-only">
+                            <span class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950 border border-slate-700 text-slate-300 peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-500 transition inline-block">Cartão</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 px-6 rounded-2xl text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                        <i class="fa-solid fa-check"></i> Registrar Venda
+                    </button>
+                </div>
+            </form>
+
+            <!-- Histórico de Vendas com Filtro e Excluir -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <h3 class="font-bold text-white text-base">Histórico de Vendas</h3>
+                        <span id="sales-count-badge" class="text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full">0 venda(s)</span>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <select id="sales-filter-cat" onchange="renderAll()" class="py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-slate-200 focus:border-emerald-400 focus:outline-none">
+                            <option value="all">Todas categorias</option>
+                            <option value="Guaraná">Guaraná</option>
+                            <option value="Caldo de Cana">Caldo de Cana</option>
+                            <option value="Salgados">Salgados</option>
+                            <option value="Doces">Doces</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                        <input type="text" id="sales-search" oninput="renderAll()" placeholder="Buscar item ou pagamento..."
+                            class="py-2 px-3 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 focus:border-emerald-400 focus:outline-none">
+                    </div>
+                </div>
+
+                <div id="sales-history" class="divide-y divide-slate-800">
+                    <!-- Renderizado via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 3. GASTO DIÁRIO (DESTAQUE DO DIA)                         -->
+        <!-- ========================================================= -->
+        <section id="view-gastos" class="hidden space-y-6">
+            <!-- Destaque do Gasto Diário de Hoje -->
+            <div class="bg-gradient-to-br from-rose-950/70 via-slate-900 to-slate-900 border border-rose-500/35 rounded-3xl p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 px-3 py-1 rounded-full">
+                            <i class="fa-solid fa-calendar-day"></i> Gasto Diário de Hoje
+                        </span>
+                        <h2 id="daily-expense-today-total" class="text-3xl font-extrabold text-white mt-2">R$ 0,00</h2>
+                        <p id="daily-expense-today-meta" class="text-xs sm:text-sm text-slate-300 mt-1">0 gasto(s) hoje • Saldo líquido de hoje: R$ 0,00</p>
+                    </div>
+
+                    <!-- Atalhos Rápidos de 1 Toque do Gasto Diário -->
+                    <div class="space-y-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Lançamento Rápido de Hoje (1 Toque):</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="openQuickDailyPreset('Gelo', 'Insumos')" class="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition active:scale-95">
+                                <i class="fa-solid fa-snowflake text-cyan-400 mr-1"></i> Gelo
+                            </button>
+                            <button type="button" onclick="openQuickDailyPreset('Cana', 'Matéria-prima')" class="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition active:scale-95">
+                                <i class="fa-solid fa-seedling text-emerald-400 mr-1"></i> Cana
+                            </button>
+                            <button type="button" onclick="openQuickDailyPreset('Copos', 'Embalagens')" class="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition active:scale-95">
+                                <i class="fa-solid fa-cup-straw text-amber-400 mr-1"></i> Copos
+                            </button>
+                            <button type="button" onclick="openQuickDailyPreset('Xarope', 'Matéria-prima')" class="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition active:scale-95">
+                                <i class="fa-solid fa-bottle-droplet text-purple-400 mr-1"></i> Xarope
+                            </button>
+                            <button type="button" onclick="openQuickDailyPreset('Gás / Insumos', 'Operacional')" class="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition active:scale-95">
+                                <i class="fa-solid fa-fire-flame-simple text-rose-400 mr-1"></i> Gás / Insumos
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Caixa de Valor Rápido ao Clicar num Atalho do Gasto Diário -->
+                <div id="quick-preset-box" class="hidden mt-4 pt-4 border-t border-rose-500/25 flex flex-col sm:flex-row items-stretch sm:items-end gap-3">
+                    <div class="flex-1">
+                        <label id="quick-preset-label" class="block text-xs font-bold text-rose-200 mb-1">Valor de Gelo hoje (R$)</label>
+                        <input type="number" id="quick-preset-amount" step="0.01" min="0.01" placeholder="Ex: 15,00"
+                            class="w-full py-2.5 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold focus:border-rose-400 focus:outline-none">
+                    </div>
+                    <div class="sm:w-40">
+                        <label class="block text-xs font-bold text-rose-200 mb-1">Pagamento</label>
+                        <select id="quick-preset-pay" class="w-full py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold focus:border-rose-400 focus:outline-none">
+                            <option value="Dinheiro">Dinheiro</option>
+                            <option value="Pix">Pix</option>
+                            <option value="Cartão">Cartão</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="confirmQuickDailyPreset()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 px-5 rounded-xl text-sm transition active:scale-95">
+                        Salvar Gasto de Hoje
+                    </button>
+                    <button type="button" onclick="cancelQuickDailyPreset()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold py-2.5 px-4 rounded-xl text-sm transition">
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Formulário Simples de Gasto Diário -->
+            <form onsubmit="handleAddExpense(event)" class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-minus-circle text-rose-400"></i> Novo Gasto Diário
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">Descrição</label>
+                        <input type="text" id="exp-desc" required placeholder="Ex: Compra de gelo, cana, óleo..."
+                            class="w-full py-3 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:border-rose-400 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">Categoria</label>
+                        <select id="exp-cat" class="w-full py-3 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold focus:border-rose-400 focus:outline-none">
+                            <option value="Insumos">Insumos</option>
+                            <option value="Matéria-prima">Matéria-prima</option>
+                            <option value="Embalagens">Embalagens</option>
+                            <option value="Operacional">Operacional</option>
+                            <option value="Outros">Outros</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">Valor (R$)</label>
+                        <input type="number" id="exp-amount" step="0.01" min="0.01" required placeholder="0,00"
+                            class="w-full py-3 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-bold focus:border-rose-400 focus:outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1.5">Data</label>
+                        <input type="date" id="exp-date" required
+                            class="w-full py-3 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm font-semibold focus:border-rose-400 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold text-slate-400">Pagamento:</label>
+                        <select id="exp-pay" class="py-2.5 px-3.5 rounded-xl bg-slate-950 border border-slate-700 text-white text-xs font-bold focus:border-rose-400 focus:outline-none">
+                            <option value="Dinheiro">Dinheiro</option>
+                            <option value="Pix">Pix</option>
+                            <option value="Cartão">Cartão</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 px-6 rounded-2xl text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                        <i class="fa-solid fa-plus"></i> Salvar Gasto
+                    </button>
+                </div>
+            </form>
+
+            <!-- Histórico de Gastos -->
+            <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-white text-base">Histórico de Gastos</h3>
+                    <span id="exp-count-badge" class="text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 px-3 py-1 rounded-full">0 gasto(s)</span>
+                </div>
+                <div id="exp-history" class="divide-y divide-slate-800">
+                    <!-- Renderizado via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- 4. WHATSAPP, BACKUP JSON E ZERAR DIA                      -->
+        <!-- ========================================================= -->
+        <section id="view-resumo" class="hidden space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+                    <h3 class="font-bold text-white text-base flex items-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-emerald-400 text-xl"></i> Resumo para WhatsApp
+                    </h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Copie um resumo organizado com os feitos de bebidas, total vendido, gasto diário de hoje, total de gastos e saldo líquido.
+                    </p>
+                    <pre id="whatsapp-preview" class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-xs text-slate-200 whitespace-pre-wrap font-sans leading-relaxed max-h-72 overflow-y-auto"></pre>
+                    <button type="button" onclick="copyWhatsAppSummary()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3.5 px-5 rounded-2xl text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                        <i class="fa-solid fa-copy"></i> Copiar Resumo do Dia para WhatsApp
+                    </button>
+                </div>
+
+                <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 flex flex-col justify-between space-y-6">
+                    <div class="space-y-4">
+                        <h3 class="font-bold text-white text-base flex items-center gap-2">
+                            <i class="fa-solid fa-database text-amber-400"></i> Backup JSON e Controle do Dia
+                        </h3>
+                        <p class="text-xs text-slate-400 leading-relaxed">
+                            Seus dados ficam salvos localmente no navegador com proteção contra falhas. Exporte um arquivo JSON para guardar segurança ou importar em outro aparelho.
+                        </p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button type="button" onclick="exportBackupJson()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-3.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                                <i class="fa-solid fa-file-export text-emerald-400"></i> Exportar JSON
+                            </button>
+                            <button type="button" onclick="triggerImportJson()" class="bg-slate-800 hover:bg-slate-700 text-white font-bold py-3.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                                <i class="fa-solid fa-file-import text-amber-400"></i> Importar JSON
+                            </button>
+                            <input type="file" id="import-json-file" accept=".json,application/json" onchange="handleImportJson(event)" class="hidden">
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-800">
+                        <button type="button" onclick="askResetDay()" class="w-full bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-rose-300 font-bold py-3.5 px-4 rounded-2xl text-sm flex items-center justify-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-trash-can"></i> Zerar Dia (Hoje)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Barra Inferior Mobile -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 z-30">
+        <div class="grid grid-cols-4 py-1.5">
+            <button type="button" onclick="switchTab('feitos')" id="mob-feitos" class="py-2 flex flex-col items-center justify-center gap-1 text-[11px] tab-mob-active transition">
+                <i class="fa-solid fa-mug-hot text-base"></i>
+                <span>Feitos</span>
+            </button>
+            <button type="button" onclick="switchTab('vendas')" id="mob-vendas" class="py-2 flex flex-col items-center justify-center gap-1 text-[11px] text-slate-400 transition">
+                <i class="fa-solid fa-cash-register text-base"></i>
+                <span>Vendas</span>
+            </button>
+            <button type="button" onclick="switchTab('gastos')" id="mob-gastos" class="py-2 flex flex-col items-center justify-center gap-1 text-[11px] text-slate-400 transition">
+                <i class="fa-solid fa-receipt text-base"></i>
+                <span>Gastos</span>
+            </button>
+            <button type="button" onclick="switchTab('resumo')" id="mob-resumo" class="py-2 flex flex-col items-center justify-center gap-1 text-[11px] text-slate-400 transition">
+                <i class="fa-solid fa-file-lines text-base"></i>
+                <span>Resumo</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // =====================================================================
+        // PRODUTOS DE BEBIDAS CONFIGURADOS
+        // =====================================================================
+        const DRINKS = [
+            { id: 'guarana_10', name: 'Guaraná do Amazonas R$ 10', price: 10, badge: 'Guaraná', tone: 'amber' },
+            { id: 'guarana_8',  name: 'Guaraná do Amazonas R$ 8',  price: 8,  badge: 'Guaraná', tone: 'amber' },
+            { id: 'caldo_7',    name: 'Caldo de Cana R$ 7',        price: 7,  badge: 'Caldo',   tone: 'emerald' },
+            { id: 'caldo_5',    name: 'Caldo de Cana R$ 5',        price: 5,  badge: 'Caldo',   tone: 'emerald' }
+        ];
+
+        const STORAGE_KEY = 'comercio_caixa_feitos_v4';
+
+        // Estado seguro em memória
+        const state = {
+            tab: 'feitos',
+            periodMode: 'today', // 'today' | 'all' | 'custom'
+            customDate: '',
+            drinkPayment: 'Pix',
+            made: [],      // { id, drinkId, qty, price, date, time }
+            sales: [],     // { id, drinkId, category, desc, unitPrice, qty, total, payment, date, time }
+            expenses: []   // { id, desc, category, amount, payment, date, time }
+        };
+
+        let confirmCallback = null;
+        let pendingQtyDrinkId = null;
+        let pendingPreset = null;
+
+        // =====================================================================
+        // DATA, HORA E FORMATAÇÃO
+        // =====================================================================
+        function getTodayISO() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function getTimeNow() {
+            return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function formatBRL(val) {
+            const num = Number(val);
+            const safe = Number.isFinite(num) ? num : 0;
+            return safe.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function uid() {
+            return `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        }
+
+        function updateHeaderClock() {
+            try {
+                const now = new Date();
+                const dayStr = now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'short' });
+                const timeStr = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                const el = document.getElementById('header-clock');
+                if (el) {
+                    el.textContent = `${dayStr.charAt(0).toUpperCase() + dayStr.slice(1)} • ${timeStr}`;
+                }
+            } catch (e) {
+                console.warn('Falha ao atualizar relógio:', e);
+            }
+        }
+
+        // =====================================================================
+        // ARMAZENAMENTO SEGURO (TRY/CATCH + FALLBACK)
+        // =====================================================================
+        function sanitizeArray(arr) {
+            return Array.isArray(arr) ? arr.filter(item => item && typeof item === 'object') : [];
+        }
+
+        function saveState() {
+            try {
+                const payload = JSON.stringify({
+                    made: state.made,
+                    sales: state.sales,
+                    expenses: state.expenses
+                });
+                localStorage.setItem(STORAGE_KEY, payload);
+            } catch (e) {
+                console.warn('localStorage indisponível ou bloqueado:', e);
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (!parsed || typeof parsed !== 'object') return;
+                state.made = sanitizeArray(parsed.made);
+                state.sales = sanitizeArray(parsed.sales);
+                state.expenses = sanitizeArray(parsed.expenses);
+            } catch (e) {
+                console.warn('Dados corrompidos ou inválidos no localStorage, usando estado limpo:', e);
+                state.made = [];
+                state.sales = [];
+                state.expenses = [];
+            }
+        }
+
+        // =====================================================================
+        // TOAST E MODAIS
+        // =====================================================================
+        function showToast(msg, type = 'ok') {
+            try {
+                const toast = document.getElementById('toast');
+                const icon = document.getElementById('toast-icon');
+                const text = document.getElementById('toast-text');
+                if (!toast || !icon || !text) return;
+
+                text.textContent = msg;
+                if (type === 'err') {
+                    icon.className = 'fa-solid fa-circle-xmark text-rose-400 text-xl shrink-0';
+                } else if (type === 'warn') {
+                    icon.className = 'fa-solid fa-triangle-exclamation text-amber-400 text-xl shrink-0';
+                } else {
+                    icon.className = 'fa-solid fa-circle-check text-emerald-400 text-xl shrink-0';
+                }
+
+                toast.classList.remove('-translate-y-28', 'opacity-0');
+                toast.classList.add('translate-y-0', 'opacity-100');
+
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(() => {
+                    toast.classList.remove('translate-y-0', 'opacity-100');
+                    toast.classList.add('-translate-y-28', 'opacity-0');
+                }, 2600);
+            } catch (e) {
+                console.warn('Toast error:', e);
+            }
+        }
+
+        function openConfirm(title, desc, onOk) {
+            confirmCallback = onOk;
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            const btn = document.getElementById('confirm-ok-btn');
+            btn.onclick = () => {
+                const fn = confirmCallback;
+                closeConfirmModal();
+                if (typeof fn === 'function') fn();
+            };
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            confirmCallback = null;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openQtyModal(drinkId) {
+            const drink = DRINKS.find(d => d.id === drinkId);
+            if (!drink) return;
+            pendingQtyDrinkId = drinkId;
+            document.getElementById('qty-modal-title').textContent = drink.name;
+            document.getElementById('qty-modal-sub').textContent = `Valor unitário: ${formatBRL(drink.price)}. Quantos você fez?`;
+            const input = document.getElementById('qty-modal-input');
+            input.value = '';
+            const modal = document.getElementById('qty-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => input.focus(), 40);
+        }
+
+        function closeQtyModal() {
+            pendingQtyDrinkId = null;
+            const modal = document.getElementById('qty-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function confirmQtyModal() {
+            const input = document.getElementById('qty-modal-input');
+            const qty = parseInt(input.value, 10);
+            if (!pendingQtyDrinkId || !Number.isFinite(qty) || qty < 1) {
+                showToast('Informe uma quantidade maior que zero.', 'warn');
+                return;
+            }
+            const id = pendingQtyDrinkId;
+            closeQtyModal();
+            addMade(id, qty);
+        }
+
+        // =====================================================================
+        // NAVEGAÇÃO E PERÍODO
+        // =====================================================================
+        function switchTab(tabName) {
+            state.tab = tabName;
+            const allTabs = ['feitos', 'vendas', 'gastos', 'resumo'];
+            allTabs.forEach(t => {
+                const view = document.getElementById(`view-${t}`);
+                const desk = document.getElementById(`desk-${t}`);
+                const mob = document.getElementById(`mob-${t}`);
+
+                if (view) view.classList.toggle('hidden', t !== tabName);
+                if (desk) {
+                    desk.classList.toggle('tab-desk-active', t === tabName);
+                    desk.classList.toggle('text-white', t === tabName);
+                    desk.classList.toggle('text-slate-400', t !== tabName);
+                }
+                if (mob) {
+                    mob.classList.toggle('tab-mob-active', t === tabName);
+                    mob.classList.toggle('text-slate-400', t !== tabName);
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setPeriodMode(mode) {
+            state.periodMode = mode;
+            const todayBtn = document.getElementById('mode-today');
+            const allBtn = document.getElementById('mode-all');
+            const dateInput = document.getElementById('mode-date-input');
+
+            if (mode === 'today') {
+                todayBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition';
+                allBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
+                if (dateInput) dateInput.value = '';
+            } else if (mode === 'all') {
+                allBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition';
+                todayBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
+                if (dateInput) dateInput.value = '';
+            } else {
+                todayBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
+                allBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
+            }
+
+            renderAll();
+        }
+
+        function setCustomDate(val) {
+            if (!val) {
+                setPeriodMode('today');
+                return;
+            }
+            state.customDate = val;
+            setPeriodMode('custom');
+        }
+
+        function matchPeriod(itemDate) {
+            if (state.periodMode === 'all') return true;
+            if (state.periodMode === 'custom') return itemDate === state.customDate;
+            return itemDate === getTodayISO();
+        }
+
+        // =====================================================================
+        // AÇÕES DE FEITOS DE BEBIDAS E VENDER 1
+        // =====================================================================
+        function addMade(drinkId, qty) {
+            const drink = DRINKS.find(d => d.id === drinkId);
+            const nQty = parseInt(qty, 10);
+            if (!drink || !Number.isFinite(nQty) || nQty <= 0) return;
+
+            const activeDate = state.periodMode === 'custom' && state.customDate ? state.customDate : getTodayISO();
+            state.made.unshift({
+                id: uid(),
+                drinkId: drink.id,
+                qty: nQty,
+                price: drink.price,
+                date: activeDate,
+                time: getTimeNow()
+            });
+
+            saveState();
+            renderAll();
+            showToast(`+${nQty} feito(s): ${drink.name} (${formatBRL(nQty * drink.price)})`);
+        }
+
+        function setDrinkPayment(pay) {
+            state.drinkPayment = pay;
+            document.querySelectorAll('.drink-pay-btn').forEach(btn => {
+                const active = btn.getAttribute('data-pay') === pay;
+                btn.className = active
+                    ? 'drink-pay-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 transition'
+                    : 'drink-pay-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:text-white transition';
+            });
+        }
+
+        function sellOneDrink(drinkId) {
+            const drink = DRINKS.find(d => d.id === drinkId);
+            if (!drink) return;
+
+            const activeDate = state.periodMode === 'custom' && state.customDate ? state.customDate : getTodayISO();
+            state.sales.unshift({
+                id: uid(),
+                drinkId: drink.id,
+                category: drink.badge === 'Guaraná' ? 'Guaraná' : 'Caldo de Cana',
+                desc: drink.name,
+                unitPrice: drink.price,
+                qty: 1,
+                total: drink.price,
+                payment: state.drinkPayment,
+                date: activeDate,
+                time: getTimeNow()
+            });
+
+            saveState();
+            renderAll();
+            showToast(`Vendido 1x ${drink.name} (${state.drinkPayment}) • ${formatBRL(drink.price)}`);
+        }
+
+        function getDrinkStats(drinkId) {
+            const drink = DRINKS.find(d => d.id === drinkId);
+            const madeQty = state.made
+                .filter(m => m.drinkId === drinkId && matchPeriod(m.date))
+                .reduce((acc, m) => acc + Number(m.qty || 0), 0);
+
+            const soldQty = state.sales
+                .filter(s => s.drinkId === drinkId && matchPeriod(s.date))
+                .reduce((acc, s) => acc + Number(s.qty || 0), 0);
+
+            const price = drink ? drink.price : 0;
+            const madeValue = madeQty * price;
+            const soldValue = soldQty * price;
+            const balanceQty = madeQty - soldQty;
+
+            return { madeQty, soldQty, balanceQty, madeValue, soldValue, price };
+        }
+
+        // =====================================================================
+        // AÇÕES DE VENDAS
+        // =====================================================================
+        function handleAddSale(event) {
+            event.preventDefault();
+            const category = document.getElementById('sale-cat').value;
+            const desc = document.getElementById('sale-desc').value.trim();
+            const unitPrice = parseFloat(document.getElementById('sale-price').value);
+            const qty = parseInt(document.getElementById('sale-qty').value, 10);
+            const payEl = document.querySelector('input[name="sale-pay"]:checked');
+            const payment = payEl ? payEl.value : 'Pix';
+
+            if (!desc || !Number.isFinite(unitPrice) || unitPrice <= 0 || !Number.isFinite(qty) || qty < 1) {
+                showToast('Preencha descrição, valor e quantidade válidos.', 'warn');
+                return;
+            }
+
+            let matchedDrinkId = null;
+            const low = desc.toLowerCase();
+            if (category === 'Guaraná') {
+                if (unitPrice === 10 || low.includes('10')) matchedDrinkId = 'guarana_10';
+                else if (unitPrice === 8 || low.includes('8')) matchedDrinkId = 'guarana_8';
+            } else if (category === 'Caldo de Cana') {
+                if (unitPrice === 7 || low.includes('7')) matchedDrinkId = 'caldo_7';
+                else if (unitPrice === 5 || low.includes('5')) matchedDrinkId = 'caldo_5';
+            }
+
+            const activeDate = state.periodMode === 'custom' && state.customDate ? state.customDate : getTodayISO();
+
+            state.sales.unshift({
+                id: uid(),
+                drinkId: matchedDrinkId,
+                category,
+                desc,
+                unitPrice,
+                qty,
+                total: unitPrice * qty,
+                payment,
+                date: activeDate,
+                time: getTimeNow()
+            });
+
+            saveState();
+            renderAll();
+
+            document.getElementById('sale-desc').value = '';
+            document.getElementById('sale-price').value = '';
+            document.getElementById('sale-qty').value = '1';
+            showToast(`Venda registrada: ${qty}x ${desc} (${formatBRL(unitPrice * qty)})`);
+        }
+
+        function deleteSale(id) {
+            openConfirm('Excluir Venda?', 'Deseja remover esta venda do histórico?', () => {
+                state.sales = state.sales.filter(s => s.id !== id);
+                saveState();
+                renderAll();
+                showToast('Venda removida.', 'warn');
+            });
+        }
+
+        // =====================================================================
+        // AÇÕES DE GASTO DIÁRIO
+        // =====================================================================
+        function openQuickDailyPreset(desc, category) {
+            pendingPreset = { desc, category };
+            document.getElementById('quick-preset-label').textContent = `Valor de "${desc}" hoje (R$)`;
+            const amountInput = document.getElementById('quick-preset-amount');
+            amountInput.value = '';
+            document.getElementById('quick-preset-box').classList.remove('hidden');
+            setTimeout(() => amountInput.focus(), 40);
+        }
+
+        function cancelQuickDailyPreset() {
+            pendingPreset = null;
+            document.getElementById('quick-preset-box').classList.add('hidden');
+        }
+
+        function confirmQuickDailyPreset() {
+            if (!pendingPreset) return;
+            const amount = parseFloat(document.getElementById('quick-preset-amount').value);
+            const payment = document.getElementById('quick-preset-pay').value;
+
+            if (!Number.isFinite(amount) || amount <= 0) {
+                showToast('Digite um valor válido para o gasto de hoje.', 'warn');
+                return;
+            }
+
+            state.expenses.unshift({
+                id: uid(),
+                desc: pendingPreset.desc,
+                category: pendingPreset.category,
+                amount,
+                payment,
+                date: getTodayISO(),
+                time: getTimeNow()
+            });
+
+            cancelQuickDailyPreset();
+            saveState();
+            renderAll();
+            showToast(`Gasto de hoje salvo: ${state.expenses[0].desc} (${formatBRL(amount)})`);
+        }
+
+        function handleAddExpense(event) {
+            event.preventDefault();
+            const desc = document.getElementById('exp-desc').value.trim();
+            const category = document.getElementById('exp-cat').value;
+            const amount = parseFloat(document.getElementById('exp-amount').value);
+            const date = document.getElementById('exp-date').value || getTodayISO();
+            const payment = document.getElementById('exp-pay').value;
+
+            if (!desc || !Number.isFinite(amount) || amount <= 0) {
+                showToast('Informe descrição e valor válidos.', 'warn');
+                return;
+            }
+
+            state.expenses.unshift({
+                id: uid(),
+                desc,
+                category,
+                amount,
+                payment,
+                date,
+                time: getTimeNow()
+            });
+
+            saveState();
+            renderAll();
+
+            document.getElementById('exp-desc').value = '';
+            document.getElementById('exp-amount').value = '';
+            document.getElementById('exp-date').value = getTodayISO();
+            showToast(`Gasto salvo: ${desc} (${formatBRL(amount)})`);
+        }
+
+        function deleteExpense(id) {
+            openConfirm('Excluir Gasto?', 'Deseja remover este gasto?', () => {
+                state.expenses = state.expenses.filter(e => e.id !== id);
+                saveState();
+                renderAll();
+                showToast('Gasto removido.', 'warn');
+            });
+        }
+
+        // =====================================================================
+        // WHATSAPP, BACKUP JSON E ZERAR DIA
+        // =====================================================================
+        function buildWhatsAppText() {
+            const today = getTodayISO();
+            const filteredSales = state.sales.filter(s => matchPeriod(s.date));
+            const filteredExpenses = state.expenses.filter(e => matchPeriod(e.date));
+
+            const totalVendido = filteredSales.reduce((acc, s) => acc + Number(s.total || 0), 0);
+            const totalGastos = filteredExpenses.reduce((acc, e) => acc + Number(e.amount || 0), 0);
+            const gastoHoje = state.expenses
+                .filter(e => e.date === today)
+                .reduce((acc, e) => acc + Number(e.amount || 0), 0);
+            const saldoLiquido = totalVendido - totalGastos;
+
+            let valorFeitoBebidas = 0;
+            const drinkLines = DRINKS.map(d => {
+                const st = getDrinkStats(d.id);
+                valorFeitoBebidas += st.madeValue;
+                return `• ${d.name}: Feitos ${st.madeQty} (${formatBRL(st.madeValue)}) | Vendidos ${st.soldQty}`;
+            });
+
+            const periodoTexto = state.periodMode === 'all'
+                ? 'Todos os dias'
+                : state.periodMode === 'custom' && state.customDate
+                    ? state.customDate
+                    : `Hoje (${today})`;
+
+            return [
+                `📊 *CAIXA & PRODUÇÃO — ${periodoTexto}*`,
+                ``,
+                `🥤 *FEITOS DE BEBIDAS:*`,
+                ...drinkLines,
+                `💰 *Valor Feito em Bebidas:* ${formatBRL(valorFeitoBebidas)}`,
+                ``,
+                `💵 *CAIXA:*`,
+                `• Total Vendido: ${formatBRL(totalVendido)}`,
+                `• Gasto Diário de Hoje: ${formatBRL(gastoHoje)}`,
+                `• Total de Gastos: ${formatBRL(totalGastos)}`,
+                `• *Saldo Líquido:* ${formatBRL(saldoLiquido)}`
+            ].join('\n');
+        }
+
+        function copyWhatsAppSummary() {
+            const text = buildWhatsAppText();
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('Resumo copiado para o WhatsApp!');
+            } catch (e) {
+                showToast('Não foi possível copiar o texto.', 'err');
+            } finally {
+                document.body.removeChild(ta);
+            }
+        }
+
+        function exportBackupJson() {
+            try {
+                const dataStr = JSON.stringify({
+                    version: 'v4',
+                    exportedAt: new Date().toISOString(),
+                    made: state.made,
+                    sales: state.sales,
+                    expenses: state.expenses
+                }, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `backup-caixa-${getTodayISO()}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast('Backup JSON exportado!');
+            } catch (e) {
+                showToast('Erro ao exportar JSON.', 'err');
+            }
+        }
+
+        function triggerImportJson() {
+            const input = document.getElementById('import-json-file');
+            if (!input) return;
+            input.value = '';
+            input.click();
+        }
+
+        function handleImportJson(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (!parsed || typeof parsed !== 'object') {
+                        showToast('Arquivo JSON inválido.', 'err');
+                        return;
+                    }
+                    openConfirm(
+                        'Importar Backup JSON?',
+                        'Isso substituirá os dados atuais deste navegador pelos dados do arquivo.',
+                        () => {
+                            state.made = sanitizeArray(parsed.made);
+                            state.sales = sanitizeArray(parsed.sales);
+                            state.expenses = sanitizeArray(parsed.expenses);
+                            saveState();
+                            renderAll();
+                            showToast('Backup restaurado!');
+                        }
+                    );
+                } catch (e) {
+                    showToast('Falha ao ler o arquivo JSON.', 'err');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function askResetDay() {
+            const today = getTodayISO();
+            openConfirm(
+                'Zerar Dia (Hoje)?',
+                `Isso apagará os feitos de bebidas, vendas e gastos registrados na data de hoje (${today}).`,
+                () => {
+                    state.made = state.made.filter(m => m.date !== today);
+                    state.sales = state.sales.filter(s => s.date !== today);
+                    state.expenses = state.expenses.filter(e => e.date !== today);
+                    saveState();
+                    renderAll();
+                    showToast('Registros de hoje zerados.', 'warn');
+                }
+            );
+        }
+
+        // =====================================================================
+        // RENDERIZAÇÃO PRINCIPAL
+        // =====================================================================
+        function renderAll() {
+            try {
+                const today = getTodayISO();
+                const filteredSales = state.sales.filter(s => matchPeriod(s.date));
+                const filteredExpenses = state.expenses.filter(e => matchPeriod(e.date));
+
+                const totalVendido = filteredSales.reduce((acc, s) => acc + Number(s.total || 0), 0);
+                const totalGastos = filteredExpenses.reduce((acc, e) => acc + Number(e.amount || 0), 0);
+                const saldoLiquido = totalVendido - totalGastos;
+
+                const gastoHoje = state.expenses
+                    .filter(e => e.date === today)
+                    .reduce((acc, e) => acc + Number(e.amount || 0), 0);
+                const qtdGastoHoje = state.expenses.filter(e => e.date === today).length;
+                const vendidoHoje = state.sales
+                    .filter(s => s.date === today)
+                    .reduce((acc, s) => acc + Number(s.total || 0), 0);
+                const saldoHoje = vendidoHoje - gastoHoje;
+
+                let valorFeitoBebidas = 0;
+                DRINKS.forEach(d => {
+                    valorFeitoBebidas += getDrinkStats(d.id).madeValue;
+                });
+
+                // Resumo no Topo
+                document.getElementById('top-total-vendido').textContent = formatBRL(totalVendido);
+                document.getElementById('top-valor-bebidas').textContent = formatBRL(valorFeitoBebidas);
+                document.getElementById('top-gasto-hoje').textContent = formatBRL(gastoHoje);
+                document.getElementById('top-total-gastos').textContent = formatBRL(totalGastos);
+
+                const saldoEl = document.getElementById('top-saldo-liquido');
+                saldoEl.textContent = formatBRL(saldoLiquido);
+                saldoEl.className = `font-extrabold text-sm sm:text-base ${saldoLiquido >= 0 ? 'text-white' : 'text-rose-400'}`;
+
+                // Cards de Feitos de Bebidas
+                const drinksGrid = document.getElementById('drinks-grid');
+                drinksGrid.innerHTML = DRINKS.map(d => {
+                    const st = getDrinkStats(d.id);
+                    const badgeStyle = d.tone === 'amber'
+                        ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+                    const plusStyle = d.tone === 'amber'
+                        ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+                        : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950';
+
+                    return `
+                        <div class="bg-slate-900 border border-slate-800 rounded-3xl p-5 space-y-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <span class="text-[11px] font-extrabold uppercase px-2.5 py-1 rounded-lg border ${badgeStyle}">${d.badge}</span>
+                                    <h3 class="text-lg sm:text-xl font-extrabold text-white mt-2">${d.name}</h3>
+                                    <p class="text-xs text-slate-400">Unitário: ${formatBRL(d.price)}</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[11px] uppercase font-bold text-slate-400 block">Feitos</span>
+                                    <span class="text-3xl font-extrabold text-white">${st.madeQty}</span>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2 bg-slate-950 border border-slate-800 rounded-2xl p-3 text-center">
+                                <div>
+                                    <span class="text-[11px] text-slate-400 block">Valor Feito</span>
+                                    <strong class="text-xs sm:text-sm font-extrabold text-amber-400">${formatBRL(st.madeValue)}</strong>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] text-slate-400 block">Vendidos</span>
+                                    <strong class="text-xs sm:text-sm font-extrabold text-emerald-400">${st.soldQty} un</strong>
+                                </div>
+                                <div>
+                                    <span class="text-[11px] text-slate-400 block">Saldo Qtd</span>
+                                    <strong class="text-xs sm:text-sm font-extrabold text-slate-200">${st.balanceQty} un</strong>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-4 gap-2">
+                                <button type="button" onclick="addMade('${d.id}', 1)" class="py-3 px-2 rounded-xl font-extrabold text-xs transition active:scale-95 ${plusStyle}">
+                                    +1
+                                </button>
+                                <button type="button" onclick="addMade('${d.id}', 5)" class="py-3 px-2 rounded-xl font-extrabold text-xs bg-slate-800 hover:bg-slate-700 text-white transition active:scale-95">
+                                    +5
+                                </button>
+                                <button type="button" onclick="openQtyModal('${d.id}')" class="py-3 px-2 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-amber-300 transition active:scale-95">
+                                    + Qtd
+                                </button>
+                                <button type="button" onclick="sellOneDrink('${d.id}')" class="py-3 px-2 rounded-xl font-extrabold text-xs bg-emerald-600 hover:bg-emerald-500 text-white transition active:scale-95">
+                                    Vender 1
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                // Histórico de Vendas
+                const catFilter = document.getElementById('sales-filter-cat').value;
+                const search = document.getElementById('sales-search').value.trim().toLowerCase();
+                const visibleSales = filteredSales.filter(s => {
+                    const okCat = catFilter === 'all' || s.category === catFilter;
+                    const okSearch = !search ||
+                        String(s.desc || '').toLowerCase().includes(search) ||
+                        String(s.category || '').toLowerCase().includes(search) ||
+                        String(s.payment || '').toLowerCase().includes(search);
+                    return okCat && okSearch;
+                });
+
+                document.getElementById('sales-count-badge').textContent = `${visibleSales.length} venda(s)`;
+                const salesHistory = document.getElementById('sales-history');
+                if (visibleSales.length === 0) {
+                    salesHistory.innerHTML = `<p class="text-center text-slate-500 text-sm py-8">Nenhuma venda encontrada no período.</p>`;
+                } else {
+                    salesHistory.innerHTML = visibleSales.map(s => `
+                        <div class="py-3.5 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-bold text-white text-sm truncate">${s.qty}x ${s.desc}</span>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${s.category}</span>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300">${s.payment}</span>
+                                </div>
+                                <p class="text-xs text-slate-400 mt-0.5">${s.date} às ${s.time} • Unit.: ${formatBRL(s.unitPrice)}</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <strong class="text-emerald-400 font-extrabold text-sm sm:text-base">${formatBRL(s.total)}</strong>
+                                <button type="button" onclick="deleteSale('${s.id}')" class="text-slate-400 hover:text-rose-400 p-2 rounded-xl transition" title="Excluir venda">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Destaque Gasto Diário de Hoje
+                document.getElementById('daily-expense-today-total').textContent = formatBRL(gastoHoje);
+                document.getElementById('daily-expense-today-meta').textContent =
+                    `${qtdGastoHoje} gasto(s) hoje • Saldo líquido de hoje: ${formatBRL(saldoHoje)}`;
+
+                // Histórico de Gastos
+                document.getElementById('exp-count-badge').textContent = `${filteredExpenses.length} gasto(s)`;
+                const expHistory = document.getElementById('exp-history');
+                if (filteredExpenses.length === 0) {
+                    expHistory.innerHTML = `<p class="text-center text-slate-500 text-sm py-8">Nenhum gasto registrado no período.</p>`;
+                } else {
+                    expHistory.innerHTML = filteredExpenses.map(e => `
+                        <div class="py-3.5 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-bold text-white text-sm truncate">${e.desc}</span>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">${e.category || 'Gasto'}</span>
+                                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300">${e.payment}</span>
+                                </div>
+                                <p class="text-xs text-slate-400 mt-0.5">${e.date} às ${e.time}</p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <strong class="text-rose-400 font-extrabold text-sm sm:text-base">-${formatBRL(e.amount)}</strong>
+                                <button type="button" onclick="deleteExpense('${e.id}')" class="text-slate-400 hover:text-rose-400 p-2 rounded-xl transition" title="Excluir gasto">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Prévia WhatsApp
+                const preview = document.getElementById('whatsapp-preview');
+                if (preview) {
+                    preview.textContent = buildWhatsAppText();
+                }
+            } catch (e) {
+                console.error('Erro na renderização:', e);
+                showToast('Falha ao atualizar a tela.', 'err');
+            }
+        }
+
+        // =====================================================================
+        // INICIALIZAÇÃO
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                loadState();
+                updateHeaderClock();
+                setInterval(updateHeaderClock, 60000);
+
+                const today = getTodayISO();
+                const expDateInput = document.getElementById('exp-date');
+                if (expDateInput) expDateInput.value = today;
+
+                const qtyInput = document.getElementById('qty-modal-input');
+                if (qtyInput) {
+                    qtyInput.addEventListener('keydown', (ev) => {
+                        if (ev.key === 'Enter') {
+                            ev.preventDefault();
+                            confirmQtyModal();
+                        }
+                    });
+                }
+
+                const presetInput = document.getElementById('quick-preset-amount');
+                if (presetInput) {
+                    presetInput.addEventListener('keydown', (ev) => {
+                        if (ev.key === 'Enter') {
+                            ev.preventDefault();
+                            confirmQuickDailyPreset();
+                        }
+                    });
+                }
+
+                switchTab('feitos');
+                renderAll();
+            } catch (e) {
+                console.error('Erro na inicialização:', e);
+            }
+        });
+    </script>
+</body>
+</html>
